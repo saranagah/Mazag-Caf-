@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mazag Café orders</title>
+<meta name="claude:search" content="An order dashboard for Mazag Café, a coffee ordering bot for Messenger and Instagram. Load the Excel export of the orders sheet to see sales, channels, statuses and top items.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2effa;--card:#fff;--ink:#241b47;--mute:#665e83;--line:#dcd6ee;--acc:#6b47dc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17122b;--card:#221b3d;--ink:#eeeaff;--mute:#aca4cc;--line:#3a3160;--acc:#a68cff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17122b;--card:#221b3d;--ink:#eeeaff;--mute:#aca4cc;--line:#3a3160;--acc:#a68cff;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Baloo Bhaijaan 2",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px}h1{margin:0;font-size:32px}h2{font-size:18px;margin:0 0 8px}p{color:var(--mute);margin:4px 0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin-top:12px}.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.c b{display:block;font-size:24px;color:var(--acc)}
+.r{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;font-size:13px}.r i{display:block;height:10px;border-radius:6px;background:var(--acc)}
+input{font:inherit;max-width:100%}
+</style></head><body><main>
+<h1>Mazag Café مزاج</h1><p>Orders from Messenger and Instagram. Amounts in EGP.</p>
+<label class="c" style="display:block;margin-top:14px">Excel export of the orders sheet (.xlsx)<br><input type="file" id="f" accept=".xlsx"></label>
+<p id="msg">No data loaded yet. The file is read only in your browser.</p>
+<div class="g" id="kpi"></div><div class="g" id="ch"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const el=(p,t,x,c)=>{const e=document.createElement(t);e.textContent=x??'';if(c)e.className=c;p.appendChild(e);return e};
+function bars(title,obj){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,8),max=Math.max(...e.map(x=>x[1]),1),box=el($('ch'),'div','','c');el(box,'h2',title);
+e.forEach(([k,v])=>{const r=el(box,'div','','r');el(r,'span',k);el(el(r,'span'),'i').style.width=100*v/max+'%';el(r,'span',v)})}
+$('f').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('kpi').textContent='';$('ch').textContent='';
+try{const wb=XLSX.read(await file.arrayBuffer());const ws=wb.Sheets.Orders;if(!ws){$('msg').textContent='This file has no Orders tab.';return}
+const all=XLSX.utils.sheet_to_json(ws).filter(r=>r.order_id),ok=all.filter(r=>r.status!=='cancelled'),sales=ok.reduce((s,r)=>s+(+r.total_egp||0),0);
+$('msg').textContent=all.length?'Sales include delivery fees and leave out cancelled orders.':'The Orders tab is empty.';
+[['Orders',all.length],['Sales',sales.toLocaleString('en-US')],['Average order',ok.length?Math.round(sales/ok.length):'–'],['Cancelled',all.length-ok.length]].forEach(([l,v])=>el(el($('kpi'),'div',l,'c'),'b',v));
+const count=k=>all.reduce((g,r)=>{const x=r[k]||'unknown';g[x]=(g[x]||0)+1;return g},{});
+const items={};ok.forEach(r=>String(r.items||'').split(',').forEach(p=>{const m=p.trim().match(/^(\d+)\s*×\s*(.+)$/);if(m)items[m[2]]=(items[m[2]]||0)+ +m[1]}));
+bars('Top items (units)',items);bars('Orders by channel',count('platform'));bars('Orders by status',count('status'));bars('Pickup or delivery',count('fulfilment'));
+}catch(err){$('msg').textContent='Could not read this file. Export the sheet as .xlsx and try again.'}};
+</script></body></html>
